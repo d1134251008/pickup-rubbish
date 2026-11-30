@@ -1,0 +1,1481 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>SDGs 不塑永續-淨灘</title>
+    <!-- 引入 Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- 引入繁體中文字型 Noto Sans TC -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@500;700;900&display=swap" rel="stylesheet">
+
+    <style>
+        /* 全域設定：禁止文字選取與雙擊縮放，確保點擊與觸控精準流暢 */
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            font-family: 'Noto Sans TC', sans-serif;
+            user-select: none;
+            overflow: hidden;
+            margin: 0;
+            padding: 0;
+            width: 100vw;
+            height: 100vh;
+            background-color: #fde68a;
+        }
+
+        /* 雲朵與海鷗飄動動畫 */
+        @keyframes cloudDrift {
+            0% { transform: translateX(-180px); }
+            100% { transform: translateX(112vw); }
+        }
+        .cloud-slow { animation: cloudDrift 58s linear infinite; }
+        .cloud-med { animation: cloudDrift 40s linear infinite; animation-delay: -16s; }
+
+        @keyframes seagullGlide {
+            0% { transform: translate(-100px, 0px) scale(0.9); }
+            25% { transform: translate(28vw, -14px) scale(1); }
+            50% { transform: translate(58vw, 4px) scale(0.95); }
+            75% { transform: translate(85vw, -10px) scale(1); }
+            100% { transform: translate(112vw, 2px) scale(0.9); }
+        }
+        .seagull-fly { animation: seagullGlide 32s ease-in-out infinite; }
+
+        /* 多層次海浪拍打岸邊動畫 */
+        @keyframes waveSwell {
+            0%, 100% { transform: translateY(0px) scaleY(1); }
+            50% { transform: translateY(9px) scaleY(1.07); }
+        }
+        @keyframes waveSwellFast {
+            0%, 100% { transform: translateY(0px) scaleY(1); }
+            50% { transform: translateY(14px) scaleY(1.12); }
+        }
+        @keyframes foamWash {
+            0%, 100% { transform: translateY(0px); opacity: 0.9; }
+            50% { transform: translateY(13px); opacity: 0.4; }
+        }
+        .ocean-wave {
+            transform-origin: top center;
+            animation: waveSwell 4.2s ease-in-out infinite;
+        }
+        .ocean-wave-fast {
+            transform-origin: top center;
+            animation: waveSwellFast 2.4s ease-in-out infinite;
+        }
+        .shore-foam {
+            animation: foamWash 4.2s ease-in-out infinite;
+        }
+        .shore-foam-fast {
+            animation: foamWash 2.4s ease-in-out infinite;
+        }
+
+        /* 太陽微光脈動 */
+        @keyframes sunGlow {
+            0%, 100% { transform: scale(1); opacity: 0.45; }
+            50% { transform: scale(1.14); opacity: 0.72; }
+        }
+        .sun-halo {
+            transform-origin: center;
+            animation: sunGlow 5s ease-in-out infinite;
+        }
+
+        /* 誤點自然生物時的畫面紅色震動警示 */
+        @keyframes screenShake {
+            0%, 100% { transform: translate(0, 0); }
+            15% { transform: translate(-7px, 4px); }
+            30% { transform: translate(7px, -4px); }
+            45% { transform: translate(-5px, -3px); }
+            60% { transform: translate(5px, 3px); }
+            75% { transform: translate(-3px, 2px); }
+        }
+        .shake-alert {
+            animation: screenShake 0.42s cubic-bezier(.36,.07,.19,.97) both;
+        }
+
+        /* 垃圾與自然生態物件基礎樣式 */
+        .board-entity {
+            position: absolute;
+            cursor: pointer;
+            transform-origin: center center;
+            transition: filter 0.18s ease, transform 0.16s cubic-bezier(0.34, 1.56, 0.64, 1);
+            filter: drop-shadow(0 3px 4px rgba(120, 53, 15, 0.32));
+            touch-action: manipulation;
+        }
+
+        .trash-entity {
+            z-index: 22;
+        }
+        .trash-entity:hover {
+            filter: drop-shadow(0 0 11px rgba(255, 255, 255, 0.95)) drop-shadow(0 5px 8px rgba(120, 53, 15, 0.45));
+            z-index: 36;
+        }
+
+        /* 混淆自然生態物樣式（小魚、螃蟹、貝殼、海星、鵝卵石） */
+        .nature-entity {
+            z-index: 25;
+        }
+        .nature-entity:hover {
+            filter: drop-shadow(0 0 10px rgba(56, 189, 248, 0.85)) drop-shadow(0 4px 6px rgba(15, 23, 42, 0.35));
+            z-index: 38;
+        }
+
+        /* 垃圾撿拾飛起淡出動畫 */
+        @keyframes pickUpFly {
+            0% {
+                opacity: 1;
+                transform: var(--base-transform) scale(1);
+            }
+            38% {
+                opacity: 1;
+                transform: var(--base-transform) translateY(-26px) scale(1.26);
+            }
+            100% {
+                opacity: 0;
+                transform: var(--base-transform) translateY(-64px) scale(0.18);
+            }
+        }
+        .trash-picked {
+            pointer-events: none;
+            animation: pickUpFly 0.4s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+
+        /* 自然生物受驚嚇跳開/游走動畫 */
+        @keyframes creatureStartle {
+            0% {
+                transform: var(--base-transform) scale(1);
+            }
+            25% {
+                transform: var(--base-transform) translateY(-18px) scale(1.22) rotate(12deg);
+                filter: drop-shadow(0 0 14px #ef4444);
+            }
+            55% {
+                transform: var(--base-transform) translate(22px, -8px) scale(0.95) rotate(-10deg);
+            }
+            100% {
+                transform: var(--base-transform) scale(1);
+            }
+        }
+        .creature-startled {
+            animation: creatureStartle 0.55s cubic-bezier(0.34, 1.56, 0.64, 1);
+            z-index: 42;
+        }
+
+        /* 提示閃爍動畫（只閃爍真正的垃圾，幫助玩家分辨混淆物） */
+        @keyframes hintBlink {
+            0%, 100% {
+                filter: drop-shadow(0 3px 4px rgba(120, 53, 15, 0.32));
+            }
+            25%, 75% {
+                filter: drop-shadow(0 0 16px #ef4444) drop-shadow(0 0 8px #fef08a);
+                transform: var(--base-transform) scale(1.28);
+            }
+        }
+        .trash-hint {
+            animation: hintBlink 0.75s ease-in-out 2;
+            z-index: 40;
+        }
+
+        /* 浮動得分 / 扣分提示動畫 */
+        @keyframes floatScore {
+            0% {
+                opacity: 0;
+                transform: translate(-50%, 0) scale(0.7);
+            }
+            18% {
+                opacity: 1;
+                transform: translate(-50%, -16px) scale(1.12);
+            }
+            82% {
+                opacity: 1;
+                transform: translate(-50%, -48px) scale(1);
+            }
+            100% {
+                opacity: 0;
+                transform: translate(-50%, -68px) scale(0.9);
+            }
+        }
+        .score-popup {
+            position: absolute;
+            pointer-events: none;
+            z-index: 55;
+            white-space: nowrap;
+            animation: floatScore 0.98s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+
+        /* 點擊粒子爆裂效果 */
+        @keyframes particleBurst {
+            0% {
+                opacity: 1;
+                transform: translate(-50%, -50%) scale(1);
+            }
+            100% {
+                opacity: 0;
+                transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))) scale(0.1);
+            }
+        }
+        .spark-particle {
+            position: absolute;
+            width: 8px;
+            height: 8px;
+            border-radius: 9999px;
+            pointer-events: none;
+            z-index: 52;
+            animation: particleBurst 0.48s ease-out forwards;
+        }
+
+        /* 右上角分數跳動動畫 */
+        @keyframes scoreBump {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.24); }
+        }
+        .bump-anim {
+            animation: scoreBump 0.28s ease-out;
+        }
+
+        /* 彈窗進場動畫 */
+        @keyframes modalPop {
+            0% { opacity: 0; transform: scale(0.9) translateY(16px); }
+            100% { opacity: 1; transform: scale(1) translateY(0); }
+        }
+        .modal-pop {
+            animation: modalPop 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+
+        /* 椰子樹葉微風搖曳 */
+        @keyframes palmSway {
+            0%, 100% { transform: rotate(0deg); }
+            50% { transform: rotate(3.5deg); }
+        }
+        .palm-crown {
+            transform-origin: 45px 85px;
+            animation: palmSway 4.8s ease-in-out infinite;
+        }
+    </style>
+</head>
+<body id="app-body">
+
+    <!-- 誤點紅色閃光邊框提示層 -->
+    <div id="penalty-flash" class="fixed inset-0 pointer-events-none z-50 border-8 border-rose-500/0 transition-colors duration-200"></div>
+
+    <!-- ==================== 頂部頁首 (Header) ==================== -->
+    <header class="fixed top-0 left-0 right-0 z-40 px-3 sm:px-7 py-2 sm:py-3 bg-white/88 backdrop-blur-md shadow-md border-b-2 border-sky-200 flex items-center justify-between gap-2">
+        <!-- 左上角：大粗體字顯示「SDGs 不塑永續-淨灘」 -->
+        <div class="flex items-center gap-2.5 sm:gap-3.5 min-w-0">
+            <div class="w-10 h-10 sm:w-12 sm:h-12 rounded-2xl bg-gradient-to-br from-sky-500 via-teal-500 to-emerald-500 flex items-center justify-center text-white shadow-md shrink-0">
+                <!-- 海洋波浪與小魚守護徽章 SVG -->
+                <svg class="w-6 h-6 sm:w-7 sm:h-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M2 17c2.5-2 5.5-2 8 0s5.5 2 8 0 4-2 4-2" />
+                    <path d="M2 21c2.5-2 5.5-2 8 0s5.5 2 8 0 4-2 4-2" />
+                    <path d="M15 8c-3-2.5-7.5-2-10 1 2.5 3 7 3.5 10 1l3 2V6l-3 2z" fill="rgba(255,255,255,0.3)" />
+                </svg>
+            </div>
+            <div class="truncate">
+                <div class="flex items-center gap-2">
+                    <h1 class="text-xl sm:text-3xl font-black tracking-tight text-slate-800 truncate">
+                        SDGs 不塑永續-淨灘
+                    </h1>
+                    <span id="level-badge" class="hidden md:inline-block px-2.5 py-0.5 rounded-full text-xs font-extrabold bg-sky-100 text-sky-800 border border-sky-300 shrink-0">
+                        第一關：潮間帶淨灘挑戰
+                    </span>
+                </div>
+                <p id="header-subtitle" class="hidden sm:block text-xs text-slate-600 font-bold mt-0.5">
+                    從小魚、螃蟹與貝殼之間找出 50 個垃圾！注意：誤點海洋生物會扣 15 分喔！
+                </p>
+            </div>
+        </div>
+
+        <!-- 右上角：分數、淨灘進度、限時倒數（第二關）與音效開關 -->
+        <div class="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
+            <!-- 第二關專屬：限時 60 秒倒數計時器 -->
+            <div id="timer-box" class="hidden items-center gap-1.5 bg-rose-50 border-2 border-rose-300 px-2.5 sm:px-3.5 py-1.5 rounded-2xl shadow-sm">
+                <span class="text-base sm:text-lg">⏱️</span>
+                <div class="text-right">
+                    <div class="text-[10px] font-extrabold text-rose-700 leading-none">剩餘時間</div>
+                    <div id="timer-value" class="text-base sm:text-xl font-black text-rose-600 leading-tight">60s</div>
+                </div>
+            </div>
+
+            <!-- 音效切換按鈕 -->
+            <button id="sound-btn" type="button" onclick="toggleSound()" title="切換遊戲音效"
+                    class="w-9 h-9 sm:w-11 sm:h-11 rounded-2xl bg-slate-100 hover:bg-slate-200 border border-slate-300 flex items-center justify-center text-base sm:text-xl transition-colors cursor-pointer">
+                🔊
+            </button>
+
+            <!-- 目前積分 & 淨灘進度顯示板 -->
+            <div class="flex items-center gap-2 sm:gap-3.5 bg-gradient-to-r from-amber-50 to-orange-50 border-2 border-amber-300 px-2.5 sm:px-4 py-1.5 rounded-2xl shadow-sm">
+                <!-- 目前積分 -->
+                <div class="text-right border-r border-amber-200 pr-2 sm:pr-3.5">
+                    <div class="text-[10px] sm:text-xs font-extrabold text-amber-700 leading-none">目前積分</div>
+                    <div id="score-value" class="text-base sm:text-2xl font-black text-orange-600 leading-tight">
+                        0
+                    </div>
+                </div>
+                <!-- 淨灘進度 -->
+                <div class="text-right">
+                    <div class="text-[10px] sm:text-xs font-extrabold text-teal-700 leading-none">淨灘進度</div>
+                    <div id="progress-value" class="text-sm sm:text-xl font-black text-teal-700 leading-tight whitespace-nowrap">
+                        0 / 50
+                    </div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- ==================== 全螢幕動態海灘生態主舞台 ==================== -->
+    <main id="game-stage" class="relative w-full h-full overflow-hidden">
+
+        <!-- 背景 SVG：上半部晴朗藍天、海鷗、漸層海面 + 下半部金黃色細緻沙灘 -->
+        <svg viewBox="0 0 1440 900" preserveAspectRatio="none" class="absolute inset-0 w-full h-full pointer-events-none">
+            <defs>
+                <!-- 晴朗天空漸層 -->
+                <linearGradient id="sky-grad" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stop-color="#0284c7" />
+                    <stop offset="45%" stop-color="#38bdf8" />
+                    <stop offset="100%" stop-color="#bae6fd" />
+                </linearGradient>
+
+                <!-- 遠方深海到近岸碧綠淺灘漸層 -->
+                <linearGradient id="ocean-grad" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stop-color="#0369a1" />
+                    <stop offset="48%" stop-color="#0ea5e9" />
+                    <stop offset="82%" stop-color="#14b8a6" />
+                    <stop offset="100%" stop-color="#5eead4" />
+                </linearGradient>
+
+                <!-- 金黃色細緻沙灘漸層 -->
+                <linearGradient id="sand-grad" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stop-color="#f3c677" />
+                    <stop offset="18%" stop-color="#fde68a" />
+                    <stop offset="68%" stop-color="#fcd34d" />
+                    <stop offset="100%" stop-color="#f59e0b" />
+                </linearGradient>
+
+                <!-- 濕潤潮間帶沙灘漸層 -->
+                <linearGradient id="wet-sand-grad" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stop-color="#b45309" stop-opacity="0.32" />
+                    <stop offset="100%" stop-color="#fde68a" stop-opacity="0" />
+                </linearGradient>
+            </defs>
+
+            <!-- 1. 藍天區域 -->
+            <rect x="0" y="0" width="1440" height="245" fill="url(#sky-grad)" />
+
+            <!-- 溫暖太陽與光暈 -->
+            <circle class="sun-halo" cx="1275" cy="108" r="82" fill="#fef08a" />
+            <circle cx="1275" cy="108" r="46" fill="#fde047" />
+
+            <!-- 遠方綠色海島剪影 -->
+            <path d="M95,242 Q195,172 305,242 Z" fill="#0f766e" opacity="0.45" />
+            <path d="M235,242 Q315,192 405,242 Z" fill="#0d9488" opacity="0.35" />
+
+            <!-- 2. 下半部金黃色沙灘基地（佔畫面下半部） -->
+            <rect x="0" y="388" width="1440" height="512" fill="url(#sand-grad)" />
+            <!-- 潮間帶濕潤沙灘光澤 -->
+            <path d="M0,388 Q360,425 720,395 T1440,408 L1440,485 Q1080,460 720,478 T0,465 Z" fill="url(#wet-sand-grad)" />
+
+            <!-- 3. 大海區域（動態海浪層） -->
+            <g id="ocean-wave-group" class="ocean-wave">
+                <path d="M0,240 L1440,240 L1440,402 Q1080,434 720,398 T0,410 Z" fill="url(#ocean-grad)" />
+                <!-- 海面陽光波紋 -->
+                <path d="M160,285 Q225,277 290,285" stroke="#bae6fd" stroke-width="3" fill="none" stroke-linecap="round" opacity="0.65" />
+                <path d="M580,312 Q665,303 750,312" stroke="#bae6fd" stroke-width="3" fill="none" stroke-linecap="round" opacity="0.65" />
+                <path d="M1010,278 Q1085,270 1160,278" stroke="#bae6fd" stroke-width="3" fill="none" stroke-linecap="round" opacity="0.65" />
+                <path d="M390,348 Q465,340 540,348" stroke="#e0f2fe" stroke-width="2.5" fill="none" stroke-linecap="round" opacity="0.55" />
+                <path d="M860,355 Q935,347 1010,355" stroke="#e0f2fe" stroke-width="2.5" fill="none" stroke-linecap="round" opacity="0.55" />
+            </g>
+
+            <!-- 4. 多層次白色浪花拍打岸邊線 -->
+            <path id="foam-line-1" class="shore-foam" d="M0,404 Q180,428 360,404 T720,400 T1080,412 T1440,402" fill="none" stroke="#ffffff" stroke-width="9" stroke-linecap="round" />
+            <path id="foam-line-2" class="shore-foam" d="M0,416 Q180,438 360,416 T720,412 T1080,424 T1440,414" fill="none" stroke="#f0f9ff" stroke-width="4.5" stroke-linecap="round" opacity="0.78" />
+
+            <!-- 5. 沙灘細節紋理：椰子樹影、腳印與細沙波紋（低對比度裝飾，不干擾點擊） -->
+            <!-- 左下角椰子樹投影 -->
+            <g fill="#92400e" opacity="0.12">
+                <path d="M-20,900 Q35,770 85,680 L105,688 Q55,780 10,900 Z" />
+                <ellipse cx="95" cy="680" rx="68" ry="16" transform="rotate(-22 95 680)" />
+                <ellipse cx="95" cy="680" rx="64" ry="15" transform="rotate(28 95 680)" />
+                <ellipse cx="95" cy="680" rx="58" ry="14" transform="rotate(-65 95 680)" />
+            </g>
+            <!-- 沙灘腳印與沙紋 -->
+            <g fill="#b45309" opacity="0.2">
+                <ellipse cx="220" cy="790" rx="6" ry="11" transform="rotate(25 220 790)" />
+                <ellipse cx="242" cy="775" rx="6" ry="11" transform="rotate(25 242 775)" />
+                <ellipse cx="255" cy="748" rx="6" ry="11" transform="rotate(20 255 748)" />
+                <ellipse cx="278" cy="732" rx="6" ry="11" transform="rotate(20 278 732)" />
+                <circle cx="460" cy="610" r="2.8" /><circle cx="790" cy="730" r="3" /><circle cx="1140" cy="650" r="2.8" />
+                <path d="M540,810 Q610,800 680,810" stroke="#b45309" stroke-width="2.5" fill="none" stroke-linecap="round" />
+                <path d="M1020,760 Q1090,750 1160,760" stroke="#b45309" stroke-width="2.5" fill="none" stroke-linecap="round" />
+            </g>
+        </svg>
+
+        <!-- 飄動白雲與海鷗 -->
+        <div class="cloud-slow absolute top-14 sm:top-16 left-0 pointer-events-none opacity-90">
+            <svg width="135" height="48" viewBox="0 0 130 48" fill="white">
+                <path d="M25,42 H105 A18,18 0 0,0 105,8 A24,24 0 0,0 58,5 A20,20 0 0,0 25,22 A12,12 0 0,0 25,42 Z" />
+            </svg>
+        </div>
+        <div class="cloud-med absolute top-24 left-0 pointer-events-none opacity-75">
+            <svg width="95" height="36" viewBox="0 0 130 48" fill="white">
+                <path d="M25,42 H105 A18,18 0 0,0 105,8 A24,24 0 0,0 58,5 A20,20 0 0,0 25,22 A12,12 0 0,0 25,42 Z" />
+            </svg>
+        </div>
+        <div class="seagull-fly absolute top-20 left-0 pointer-events-none opacity-85">
+            <svg width="54" height="24" viewBox="0 0 54 24" fill="none" stroke="#ffffff" stroke-width="2.6" stroke-linecap="round">
+                <path d="M4,16 Q15,4 27,14 Q39,4 50,16" />
+            </svg>
+        </div>
+
+        <!-- 互動物件層：包含「優游小魚/海龜/螃蟹/貝殼等混淆生態物」與「50 個隨機垃圾」 -->
+        <div id="entities-layer" class="absolute inset-0 w-full h-full"></div>
+
+        <!-- 浮動得分 / 扣分提示與粒子特效層 -->
+        <div id="popup-layer" class="absolute inset-0 w-full h-full pointer-events-none"></div>
+
+        <!-- 底部資訊與輔助操作列 -->
+        <div class="fixed bottom-3 left-3 right-3 z-30 flex flex-wrap items-center justify-between gap-2 pointer-events-none">
+            <!-- 左下角：尋找提示按鈕 + 計分與扣分規則說明 -->
+            <div class="flex items-center gap-2 pointer-events-auto">
+                <button type="button" onclick="highlightRemainingTrash()"
+                        class="px-3.5 py-2 rounded-2xl bg-white/92 hover:bg-white active:scale-95 text-slate-800 font-extrabold text-xs sm:text-sm shadow-lg border-2 border-amber-300 flex items-center gap-1.5 transition-all cursor-pointer">
+                    <span>🔍</span>
+                    <span>垃圾提示</span>
+                </button>
+                <div class="hidden lg:flex items-center gap-2.5 bg-white/88 backdrop-blur-sm px-3.5 py-2 rounded-2xl border border-sky-200 shadow-md text-xs font-bold text-slate-700">
+                    <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-rose-500 inline-block"></span>大垃圾 +30</span>
+                    <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-amber-500 inline-block"></span>中垃圾 +20</span>
+                    <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-teal-500 inline-block"></span>小垃圾 +10</span>
+                    <span class="border-l border-slate-300 pl-2.5 text-rose-600 flex items-center gap-1">🐠 誤點小魚/貝殼 -15</span>
+                </div>
+            </div>
+
+            <!-- 右下角：重新洗牌按鈕 -->
+            <div class="pointer-events-auto">
+                <button type="button" onclick="resetCurrentLevel()"
+                        class="px-3.5 py-2 rounded-2xl bg-white/92 hover:bg-white active:scale-95 text-slate-700 font-bold text-xs sm:text-sm shadow-lg border border-slate-300 flex items-center gap-1 transition-all cursor-pointer">
+                    <span>🔄</span>
+                    <span>重新洗牌</span>
+                </button>
+            </div>
+        </div>
+    </main>
+
+    <!-- ==================== 任務成功 / 關卡結算彈窗 ==================== -->
+    <div id="result-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/75 backdrop-blur-sm p-4">
+        <div id="result-card" class="modal-pop bg-white w-full max-w-lg rounded-3xl shadow-2xl border-4 border-teal-400 overflow-hidden text-center p-6 sm:p-8 space-y-4">
+            <!-- 慶祝 / 提示大圖示 -->
+            <div id="result-icon" class="w-20 h-20 sm:w-24 sm:h-24 mx-auto rounded-full bg-teal-100 flex items-center justify-center text-4xl sm:text-5xl shadow-inner">
+                🌊
+            </div>
+
+            <!-- 標題與稱號 -->
+            <div class="space-y-1">
+                <span id="result-badge" class="inline-block px-3.5 py-1 rounded-full text-xs font-extrabold bg-teal-100 text-teal-800">
+                    SDGs 14 海洋生態守護達成
+                </span>
+                <h2 id="result-title" class="text-2xl sm:text-3xl font-black text-slate-800">
+                    任務成功！
+                </h2>
+                <p id="result-subtitle" class="text-sm sm:text-base font-bold text-teal-700">
+                    沙灘上的垃圾已全數清除，海洋生物們開心回歸！
+                </p>
+            </div>
+
+            <!-- 詳細成績統計卡片（包含垃圾數、最終積分、誤點次數與環保稱號） -->
+            <div class="bg-gradient-to-br from-amber-50 to-orange-50 border-2 border-amber-200 rounded-2xl p-3.5 sm:p-4 space-y-2.5">
+                <div class="grid grid-cols-3 gap-2">
+                    <div class="bg-white/90 rounded-xl p-2.5 border border-amber-100">
+                        <div class="text-[11px] font-bold text-slate-500">清理垃圾</div>
+                        <div id="stat-collected" class="text-base sm:text-xl font-black text-teal-600 mt-0.5">50 / 50</div>
+                    </div>
+                    <div class="bg-white/90 rounded-xl p-2.5 border border-amber-100">
+                        <div class="text-[11px] font-bold text-slate-500">最終積分</div>
+                        <div id="stat-score" class="text-base sm:text-xl font-black text-orange-600 mt-0.5">0 分</div>
+                    </div>
+                    <div class="bg-white/90 rounded-xl p-2.5 border border-amber-100">
+                        <div class="text-[11px] font-bold text-slate-500">誤觸生物</div>
+                        <div id="stat-mistakes" class="text-base sm:text-xl font-black text-rose-600 mt-0.5">0 次</div>
+                    </div>
+                </div>
+                <div class="bg-white/90 rounded-xl py-2 px-3 border border-amber-200 flex items-center justify-between text-xs sm:text-sm">
+                    <span class="font-bold text-slate-600">獲得環保榮譽稱號：</span>
+                    <span id="stat-rank" class="font-black text-indigo-700">🏅 淨灘小尖兵</span>
+                </div>
+            </div>
+
+            <!-- 環保教育知識小語 -->
+            <div id="eco-tip-box" class="bg-sky-50 border-l-4 border-sky-500 p-3.5 rounded-r-xl text-left text-xs sm:text-sm text-sky-950 leading-relaxed">
+                <strong>💡 海洋減塑知識：</strong> 漂浮在海中的白色塑膠袋極像水母，常被海龜與魚類誤食導致窒息。淨灘時仔細分辨自然生物與人造廢棄物，才能真正守護海洋生態！
+            </div>
+
+            <!-- 行動按鈕區 -->
+            <div id="result-actions" class="pt-1 flex flex-col sm:flex-row items-center justify-center gap-3"></div>
+        </div>
+    </div>
+
+    <script>
+        /* =========================================================================
+           1. Web Audio API 合成音效引擎（撿大/中/小垃圾音效、誤點警示音、過關歡呼）
+           ========================================================================= */
+        const SoundFX = {
+            ctx: null,
+            enabled: true,
+            init() {
+                if (!this.ctx) {
+                    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                    if (AudioCtx) this.ctx = new AudioCtx();
+                }
+                if (this.ctx && this.ctx.state === 'suspended') {
+                    this.ctx.resume();
+                }
+            },
+            playTone(freq, type, duration, delay = 0, vol = 0.16) {
+                if (!this.enabled) return;
+                try {
+                    this.init();
+                    if (!this.ctx) return;
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = type;
+                    osc.frequency.setValueAtTime(freq, this.ctx.currentTime + delay);
+                    gain.gain.setValueAtTime(vol, this.ctx.currentTime + delay);
+                    gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + delay + duration);
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start(this.ctx.currentTime + delay);
+                    osc.stop(this.ctx.currentTime + delay + duration);
+                } catch (e) { /* 忽略瀏覽器自動播放限制 */ }
+            },
+            pickTrash(sizeCategory) {
+                if (sizeCategory === 'large') {
+                    // 大型垃圾：渾厚雙音 +30
+                    this.playTone(392.00, 'triangle', 0.13, 0, 0.2);
+                    this.playTone(587.33, 'triangle', 0.24, 0.08, 0.2);
+                } else if (sizeCategory === 'medium') {
+                    // 中型垃圾：清脆雙音 +20
+                    this.playTone(523.25, 'sine', 0.11, 0, 0.18);
+                    this.playTone(783.99, 'sine', 0.19, 0.07, 0.18);
+                } else {
+                    // 小型垃圾：高音叮咚 +10
+                    this.playTone(659.25, 'sine', 0.09, 0, 0.16);
+                    this.playTone(987.77, 'sine', 0.17, 0.06, 0.16);
+                }
+            },
+            penaltyNature() {
+                // 誤點小魚/貝殼/螃蟹：低沉雙短音警示
+                this.playTone(230, 'sawtooth', 0.14, 0, 0.15);
+                this.playTone(175, 'sawtooth', 0.24, 0.11, 0.15);
+            },
+            victory() {
+                const notes = [523.25, 659.25, 783.99, 1046.50];
+                notes.forEach((n, i) => {
+                    this.playTone(n, 'triangle', 0.35, i * 0.11, 0.2);
+                });
+            }
+        };
+
+        function toggleSound() {
+            SoundFX.enabled = !SoundFX.enabled;
+            document.getElementById('sound-btn').textContent = SoundFX.enabled ? '🔊' : '🔇';
+        }
+
+        /* =========================================================================
+           2. 海洋廢棄物（垃圾）SVG 資料庫：分為大型(+30)、中型(+20)、小型(+10)
+           ========================================================================= */
+        const TRASH_TYPES = [
+            // --- 大型垃圾 (+30 分) ---
+            {
+                id: 'styrofoam_box',
+                name: '大型保麗龍箱',
+                sizeCategory: 'large',
+                points: 30,
+                minPx: 56,
+                maxPx: 64,
+                svg: `
+                    <svg viewBox="0 0 80 65" class="w-full h-full">
+                        <polygon points="10,24 46,12 72,22 36,35" fill="#f8fafc" stroke="#64748b" stroke-width="2.5" stroke-linejoin="round"/>
+                        <polygon points="10,24 36,35 36,56 10,44" fill="#e2e8f0" stroke="#64748b" stroke-width="2.5" stroke-linejoin="round"/>
+                        <polygon points="36,35 72,22 72,43 36,56" fill="#cbd5e1" stroke="#64748b" stroke-width="2.5" stroke-linejoin="round"/>
+                        <polygon points="46,12 56,16 49,21" fill="#94a3b8"/>
+                        <circle cx="22" cy="38" r="2" fill="#64748b"/>
+                        <circle cx="52" cy="39" r="2.2" fill="#475569"/>
+                    </svg>
+                `
+            },
+            {
+                id: 'fishing_net_buoy',
+                name: '破損漁網浮球',
+                sizeCategory: 'large',
+                points: 30,
+                minPx: 54,
+                maxPx: 62,
+                svg: `
+                    <svg viewBox="0 0 80 70" class="w-full h-full">
+                        <!-- 橘色廢棄浮球 -->
+                        <circle cx="38" cy="34" r="21" fill="#f97316" stroke="#9a3412" stroke-width="2.5"/>
+                        <path d="M18,30 Q38,38 58,30" fill="none" stroke="#fed7aa" stroke-width="2.5"/>
+                        <!-- 纏繞綠色廢棄漁網 -->
+                        <path d="M12,46 Q38,24 66,44 Q52,64 18,58 Z" fill="none" stroke="#15803d" stroke-width="3" stroke-dasharray="5 3"/>
+                        <path d="M16,38 L60,52 M24,58 L54,32" stroke="#166534" stroke-width="2.2"/>
+                    </svg>
+                `
+            },
+            {
+                id: 'waste_tire',
+                name: '廢棄輪胎油桶',
+                sizeCategory: 'large',
+                points: 30,
+                minPx: 54,
+                maxPx: 62,
+                svg: `
+                    <svg viewBox="0 0 75 65" class="w-full h-full">
+                        <ellipse cx="37" cy="36" rx="28" ry="18" fill="#1e293b" stroke="#0f172a" stroke-width="2.5"/>
+                        <ellipse cx="37" cy="31" rx="28" ry="17" fill="#334155" stroke="#0f172a" stroke-width="2.5"/>
+                        <ellipse cx="37" cy="31" rx="14" ry="8" fill="#fde68a" stroke="#0f172a" stroke-width="2"/>
+                        <path d="M16,24 L23,27 M51,27 L58,24 M37,16 L37,21" stroke="#64748b" stroke-width="2" stroke-linecap="round"/>
+                    </svg>
+                `
+            },
+
+            // --- 中型垃圾 (+20 分) ---
+            {
+                id: 'pet_bottle',
+                name: '透明寶特瓶',
+                sizeCategory: 'medium',
+                points: 20,
+                minPx: 42,
+                maxPx: 48,
+                svg: `
+                    <svg viewBox="0 0 60 80" class="w-full h-full">
+                        <rect x="23" y="6" width="14" height="7" rx="2" fill="#0284c7" stroke="#0369a1" stroke-width="2"/>
+                        <path d="M24,13 L36,13 L42,26 L18,26 Z" fill="#e0f2fe" fill-opacity="0.88" stroke="#0284c7" stroke-width="2"/>
+                        <rect x="17" y="26" width="26" height="44" rx="6" fill="#bae6fd" fill-opacity="0.82" stroke="#0284c7" stroke-width="2.2"/>
+                        <rect x="17" y="38" width="26" height="14" fill="#0ea5e9" stroke="#0369a1" stroke-width="1.5"/>
+                        <line x1="23" y1="30" x2="23" y2="64" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round"/>
+                    </svg>
+                `
+            },
+            {
+                id: 'paper_lunchbox',
+                name: '油膩紙餐盒',
+                sizeCategory: 'medium',
+                points: 20,
+                minPx: 43,
+                maxPx: 49,
+                svg: `
+                    <svg viewBox="0 0 80 65" class="w-full h-full">
+                        <polygon points="14,22 52,10 68,20 30,32" fill="#fef3c7" stroke="#b45309" stroke-width="2.2" stroke-linejoin="round"/>
+                        <polygon points="14,28 52,28 64,52 22,52" fill="#fde68a" stroke="#b45309" stroke-width="2.2" stroke-linejoin="round"/>
+                        <line x1="34" y1="28" x2="42" y2="52" stroke="#ef4444" stroke-width="2.5"/>
+                        <circle cx="48" cy="40" r="5" fill="#d97706" opacity="0.45"/>
+                    </svg>
+                `
+            },
+            {
+                id: 'boba_cup',
+                name: '手搖飲料杯',
+                sizeCategory: 'medium',
+                points: 20,
+                minPx: 42,
+                maxPx: 48,
+                svg: `
+                    <svg viewBox="0 0 65 80" class="w-full h-full">
+                        <path d="M36,24 L48,6 L53,9 L41,26 Z" fill="#f43f5e" stroke="#be123c" stroke-width="1.8"/>
+                        <polygon points="16,24 49,24 43,70 22,70" fill="#ffffff" fill-opacity="0.9" stroke="#475569" stroke-width="2.2" stroke-linejoin="round"/>
+                        <ellipse cx="32.5" cy="24" rx="17" ry="4.5" fill="#fb7185" stroke="#be123c" stroke-width="2"/>
+                        <polygon points="20,52 45,52 43,69 22,69" fill="#d97706" opacity="0.72"/>
+                        <circle cx="28" cy="64" r="2.5" fill="#451a03"/>
+                        <circle cx="36" cy="63" r="2.5" fill="#451a03"/>
+                    </svg>
+                `
+            },
+            {
+                id: 'soda_can',
+                name: '壓扁鋁罐',
+                sizeCategory: 'medium',
+                points: 20,
+                minPx: 40,
+                maxPx: 46,
+                svg: `
+                    <svg viewBox="0 0 65 75" class="w-full h-full">
+                        <path d="M20,16 L45,16 L48,36 L43,60 L22,60 L17,36 Z" fill="#ef4444" stroke="#991b1b" stroke-width="2.2" stroke-linejoin="round"/>
+                        <ellipse cx="32.5" cy="16" rx="12.5" ry="4" fill="#cbd5e1" stroke="#475569" stroke-width="2"/>
+                        <path d="M18,36 Q32,42 47,36" fill="none" stroke="#fca5a5" stroke-width="2.5"/>
+                        <path d="M24,25 L40,25" stroke="#ffffff" stroke-width="3" stroke-linecap="round"/>
+                    </svg>
+                `
+            },
+
+            // --- 小型垃圾 (+10 分，具有高度視覺混淆性！) ---
+            {
+                id: 'plastic_bag',
+                name: '半透明白色塑膠袋',
+                sizeCategory: 'small',
+                points: 10,
+                minPx: 33,
+                maxPx: 39,
+                // 半透明白色漂浮形態，極像水母與浪花，考驗觀察力！
+                svg: `
+                    <svg viewBox="0 0 70 70" class="w-full h-full">
+                        <path d="M22,12 L28,12 L30,24 L40,24 L42,12 L48,12 L54,32 C58,46 50,58 35,58 C20,58 12,46 16,32 Z" 
+                              fill="#ffffff" fill-opacity="0.72" stroke="#94a3b8" stroke-width="2" stroke-linejoin="round"/>
+                        <path d="M20,38 Q35,44 50,38" stroke="#cbd5e1" stroke-width="2" fill="none"/>
+                        <path d="M24,47 Q35,52 46,47" stroke="#94a3b8" stroke-width="1.8" fill="none"/>
+                    </svg>
+                `
+            },
+            {
+                id: 'styrofoam_scrap',
+                name: '碎裂保麗龍塊',
+                sizeCategory: 'small',
+                points: 10,
+                minPx: 30,
+                maxPx: 36,
+                // 白色不規則碎塊，容易與白色貝殼或鵝卵石混淆
+                svg: `
+                    <svg viewBox="0 0 65 65" class="w-full h-full">
+                        <polygon points="14,28 30,14 50,22 46,45 20,48" fill="#f8fafc" stroke="#94a3b8" stroke-width="2.2" stroke-linejoin="round"/>
+                        <circle cx="28" cy="28" r="2" fill="#cbd5e1"/>
+                        <circle cx="38" cy="35" r="2.2" fill="#94a3b8"/>
+                        <circle cx="25" cy="39" r="1.8" fill="#cbd5e1"/>
+                    </svg>
+                `
+            },
+            {
+                id: 'straw_and_cap',
+                name: '塑膠吸管與瓶蓋',
+                sizeCategory: 'small',
+                points: 10,
+                minPx: 31,
+                maxPx: 37,
+                // 彩色圓形瓶蓋與彎曲吸管，遠看容易與海星混淆
+                svg: `
+                    <svg viewBox="0 0 65 65" class="w-full h-full">
+                        <path d="M14,48 L36,20 L52,16" fill="none" stroke="#fb7185" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+                        <path d="M14,48 L36,20 L52,16" fill="none" stroke="#ffffff" stroke-width="1.8" stroke-dasharray="4 4" stroke-linecap="round"/>
+                        <ellipse cx="44" cy="46" rx="11" ry="8" fill="#f97316" stroke="#9a3412" stroke-width="2"/>
+                        <ellipse cx="44" cy="44" rx="8.5" ry="5" fill="#fb923c"/>
+                    </svg>
+                `
+            }
+        ];
+
+        /* =========================================================================
+           3. 混淆自然生態物資料庫（小魚、海龜、螃蟹、扇貝殼、海星、鵝卵石）
+              誤點會驚嚇游走並扣 15 分，提醒玩家保護海洋生物！
+           ========================================================================= */
+        const NATURE_CREATURES = [
+            {
+                id: 'clownfish',
+                name: '小丑魚',
+                zone: 'water', // 出現在淺海浪花與潮間帶水中，會左右游動
+                sizePx: 42,
+                svg: `
+                    <svg viewBox="0 0 70 46" class="w-full h-full">
+                        <!-- 魚尾與魚鰭 -->
+                        <path d="M16,23 L4,11 L7,23 L4,35 Z" fill="#f97316" stroke="#9a3412" stroke-width="1.8" stroke-linejoin="round"/>
+                        <ellipse cx="36" cy="10" rx="8" ry="5" fill="#fb923c" stroke="#9a3412" stroke-width="1.6"/>
+                        <!-- 魚身 -->
+                        <ellipse cx="38" cy="23" rx="22" ry="13" fill="#f97316" stroke="#9a3412" stroke-width="2"/>
+                        <!-- 經典白色條紋 -->
+                        <path d="M30,11 Q27,23 30,35" stroke="#ffffff" stroke-width="4.5" fill="none"/>
+                        <path d="M45,11 Q42,23 45,35" stroke="#ffffff" stroke-width="4.5" fill="none"/>
+                        <!-- 可愛大眼睛 -->
+                        <circle cx="51" cy="20" r="3.2" fill="#ffffff"/>
+                        <circle cx="52" cy="20" r="1.8" fill="#0f172a"/>
+                    </svg>
+                `
+            },
+            {
+                id: 'blue_tang',
+                name: '藍倒吊熱帶魚',
+                zone: 'water',
+                sizePx: 40,
+                svg: `
+                    <svg viewBox="0 0 70 46" class="w-full h-full">
+                        <path d="M16,23 L4,12 L4,34 Z" fill="#facc15" stroke="#854d0e" stroke-width="1.8" stroke-linejoin="round"/>
+                        <ellipse cx="38" cy="23" rx="22" ry="13" fill="#0284c7" stroke="#0c4a6e" stroke-width="2"/>
+                        <path d="M24,18 Q38,14 48,22 Q38,26 24,24 Z" fill="#0f172a"/>
+                        <circle cx="51" cy="20" r="3" fill="#ffffff"/>
+                        <circle cx="52" cy="20" r="1.6" fill="#0f172a"/>
+                    </svg>
+                `
+            },
+            {
+                id: 'baby_turtle',
+                name: '小綠蠵龜',
+                zone: 'water',
+                sizePx: 48,
+                svg: `
+                    <svg viewBox="0 0 74 50" class="w-full h-full">
+                        <ellipse cx="42" cy="11" rx="11" ry="5" transform="rotate(-24 42 11)" fill="#10b981" stroke="#065f46" stroke-width="1.6"/>
+                        <ellipse cx="42" cy="39" rx="11" ry="5" transform="rotate(24 42 39)" fill="#10b981" stroke="#065f46" stroke-width="1.6"/>
+                        <ellipse cx="18" cy="16" rx="7" ry="4" transform="rotate(20 18 16)" fill="#059669"/>
+                        <ellipse cx="18" cy="34" rx="7" ry="4" transform="rotate(-20 18 34)" fill="#059669"/>
+                        <circle cx="61" cy="25" r="7.5" fill="#34d399" stroke="#065f46" stroke-width="1.8"/>
+                        <circle cx="63" cy="23" r="1.8" fill="#064e3b"/>
+                        <ellipse cx="34" cy="25" rx="20" ry="15" fill="#047857" stroke="#064e3b" stroke-width="2"/>
+                        <polygon points="26,17 42,17 46,25 42,33 26,33 22,25" fill="none" stroke="#6ee7b7" stroke-width="1.6"/>
+                    </svg>
+                `
+            },
+            {
+                id: 'sand_crab',
+                name: '沙灘小螃蟹',
+                zone: 'sand', // 出現在沙灘與潮間帶，會橫向小幅爬行
+                sizePx: 40,
+                svg: `
+                    <svg viewBox="0 0 70 54" class="w-full h-full">
+                        <!-- 螃蟹腳 -->
+                        <path d="M18,28 L8,22 M16,34 L6,34 M18,40 L8,46" stroke="#dc2626" stroke-width="2.5" stroke-linecap="round"/>
+                        <path d="M52,28 L62,22 M54,34 L64,34 M52,40 L62,46" stroke="#dc2626" stroke-width="2.5" stroke-linecap="round"/>
+                        <!-- 雙螯 -->
+                        <circle cx="16" cy="14" r="6.5" fill="#ef4444" stroke="#991b1b" stroke-width="1.8"/>
+                        <circle cx="54" cy="14" r="6.5" fill="#ef4444" stroke="#991b1b" stroke-width="1.8"/>
+                        <!-- 身體與雙眼 -->
+                        <ellipse cx="35" cy="33" rx="18" ry="12" fill="#ef4444" stroke="#991b1b" stroke-width="2"/>
+                        <circle cx="29" cy="21" r="3" fill="#ffffff" stroke="#991b1b" stroke-width="1.5"/>
+                        <circle cx="29" cy="21" r="1.4" fill="#0f172a"/>
+                        <circle cx="41" cy="21" r="3" fill="#ffffff" stroke="#991b1b" stroke-width="1.5"/>
+                        <circle cx="41" cy="21" r="1.4" fill="#0f172a"/>
+                    </svg>
+                `
+            },
+            {
+                id: 'white_scallop',
+                name: '潔白扇貝殼',
+                zone: 'sand',
+                sizePx: 35,
+                // 與碎保麗龍塊外觀相似，考驗辨識度！
+                svg: `
+                    <svg viewBox="0 0 64 60" class="w-full h-full">
+                        <path d="M32,50 L10,28 C10,14 22,10 32,10 C42,10 54,14 54,28 Z" fill="#fffbeb" stroke="#d97706" stroke-width="2" stroke-linejoin="round"/>
+                        <path d="M32,48 L18,18 M32,48 L26,13 M32,48 L38,13 M32,48 L46,18" stroke="#fcd34d" stroke-width="1.8" stroke-linecap="round"/>
+                        <rect x="26" y="48" width="12" height="5" rx="2" fill="#fef3c7" stroke="#d97706" stroke-width="1.8"/>
+                    </svg>
+                `
+            },
+            {
+                id: 'sea_star',
+                name: '橘紅海星',
+                zone: 'sand',
+                sizePx: 36,
+                // 與彩色塑膠瓶蓋吸管外觀相似，考驗辨識度！
+                svg: `
+                    <svg viewBox="0 0 64 64" class="w-full h-full">
+                        <polygon points="32,6 39,23 58,24 43,36 48,55 32,44 16,55 21,36 6,24 25,23"
+                                 fill="#fb7185" stroke="#be123c" stroke-width="2" stroke-linejoin="round"/>
+                        <circle cx="32" cy="31" r="2.2" fill="#ffe4e6"/>
+                        <circle cx="32" cy="19" r="1.5" fill="#ffe4e6"/>
+                        <circle cx="22" cy="28" r="1.5" fill="#ffe4e6"/>
+                        <circle cx="42" cy="28" r="1.5" fill="#ffe4e6"/>
+                    </svg>
+                `
+            }
+        ];
+
+        /* =========================================================================
+           4. 遊戲全域狀態管理
+           ========================================================================= */
+        const gameState = {
+            level: 1,              // 1: 潮間帶淨灘 (50個垃圾 + 14個混淆生物)
+                                   // 2: 洋流急流・守護小魚大作戰 (限時60秒，40個快速漂流垃圾 + 18個活躍小魚生物)
+            targetCount: 50,
+            score: 0,
+            collected: 0,
+            mistakes: 0,           // 誤點自然生態物次數
+            timeLeft: 60,
+            trashItems: [],
+            natureItems: [],
+            animFrameId: null,
+            timerIntervalId: null
+        };
+
+        /* =========================================================================
+           5. 生成場上所有「垃圾」與「混淆自然生態物（小魚、螃蟹、貝殼等）」
+           ========================================================================= */
+        function spawnBoardEntities() {
+            const layer = document.getElementById('entities-layer');
+            const popupLayer = document.getElementById('popup-layer');
+            layer.innerHTML = '';
+            popupLayer.innerHTML = '';
+            gameState.trashItems = [];
+            gameState.natureItems = [];
+
+            const placedCoords = [];
+
+            // --- A. 先生成混淆自然生態物（第一關 14 個，第二關 18 個） ---
+            const natureTotal = gameState.level === 1 ? 14 : 18;
+            for (let i = 0; i < natureTotal; i++) {
+                const creatureType = NATURE_CREATURES[i % NATURE_CREATURES.length];
+                let leftPct, topPct, attempts = 0;
+
+                do {
+                    leftPct = 6 + Math.random() * 88;
+                    if (creatureType.zone === 'water') {
+                        // 小魚與海龜分布在淺海與浪花交界處 (top: 34% ~ 46%)
+                        topPct = 34 + Math.random() * 12;
+                    } else {
+                        // 螃蟹、扇貝殼、海星分布在沙灘下半部 (top: 48% ~ 86%)
+                        topPct = 48 + Math.random() * 38;
+                    }
+                    attempts++;
+                } while (
+                    attempts < 25 &&
+                    placedCoords.some(c => Math.hypot(c.left - leftPct, (c.top - topPct) * 1.4) < 5.5)
+                );
+
+                placedCoords.push({ left: leftPct, top: topPct });
+
+                const dir = Math.random() < 0.5 ? 1 : -1;
+                const rotDeg = creatureType.zone === 'water' ? 0 : Math.floor(Math.random() * 50 - 25);
+
+                const el = document.createElement('div');
+                el.className = 'board-entity nature-entity';
+                el.style.width = `${creatureType.sizePx}px`;
+                el.style.height = `${creatureType.sizePx}px`;
+                el.style.left = `${leftPct}%`;
+                el.style.top = `${topPct}%`;
+
+                const scaleX = creatureType.zone === 'water' ? dir : 1;
+                const baseTransform = `translate(-50%, -50%) scaleX(${scaleX}) rotate(${rotDeg}deg)`;
+                el.style.setProperty('--base-transform', baseTransform);
+                el.style.transform = baseTransform;
+                el.innerHTML = creatureType.svg;
+
+                const natureObj = {
+                    id: `nature_${i}`,
+                    type: creatureType,
+                    el,
+                    leftPct,
+                    topPct,
+                    rotDeg,
+                    dir,
+                    speedX: creatureType.zone === 'water'
+                        ? (0.04 + Math.random() * 0.045) * (gameState.level === 2 ? 1.5 : 1)
+                        : (creatureType.id === 'sand_crab' ? 0.018 : 0),
+                    phase: Math.random() * Math.PI * 2,
+                    cooldown: false
+                };
+
+                // 誤點自然生態物事件：驚嚇跳開並扣 15 分！
+                el.addEventListener('pointerdown', (e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    handleNaturePenalty(natureObj);
+                });
+
+                layer.appendChild(el);
+                gameState.natureItems.push(natureObj);
+            }
+
+            // --- B. 生成目標數量的隨機垃圾（第一關 50 個，第二關 40 個） ---
+            const totalTrash = gameState.targetCount;
+            const largeCount = Math.round(totalTrash * 0.2);  // 20% 大型 (+30分)
+            const medCount = Math.round(totalTrash * 0.4);    // 40% 中型 (+20分)
+            const smallCount = totalTrash - largeCount - medCount; // 40% 小型混淆垃圾 (+10分)
+
+            const pool = [];
+            const largeTypes = TRASH_TYPES.filter(t => t.sizeCategory === 'large');
+            const medTypes = TRASH_TYPES.filter(t => t.sizeCategory === 'medium');
+            const smallTypes = TRASH_TYPES.filter(t => t.sizeCategory === 'small');
+
+            for (let i = 0; i < largeCount; i++) pool.push(largeTypes[i % largeTypes.length]);
+            for (let i = 0; i < medCount; i++) pool.push(medTypes[i % medTypes.length]);
+            for (let i = 0; i < smallCount; i++) pool.push(smallTypes[i % smallTypes.length]);
+
+            // 洗牌打亂順序
+            for (let i = pool.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [pool[i], pool[j]] = [pool[j], pool[i]];
+            }
+
+            pool.forEach((type, idx) => {
+                let leftPct, topPct, attempts = 0;
+                do {
+                    leftPct = 4 + Math.random() * 90;
+                    // 垃圾隨機散佈在網頁下半部海灘與潮間帶 (top: 45% ~ 88%)
+                    topPct = 45 + Math.random() * 43;
+                    attempts++;
+                } while (
+                    attempts < 28 &&
+                    placedCoords.some(c => Math.hypot(c.left - leftPct, (c.top - topPct) * 1.35) < 4.8)
+                );
+
+                placedCoords.push({ left: leftPct, top: topPct });
+
+                const sizePx = Math.round(type.minPx + Math.random() * (type.maxPx - type.minPx));
+                const rotateDeg = Math.floor(Math.random() * 360);
+
+                const el = document.createElement('div');
+                el.className = 'board-entity trash-entity';
+                el.style.width = `${sizePx}px`;
+                el.style.height = `${sizePx}px`;
+                el.style.left = `${leftPct}%`;
+                el.style.top = `${topPct}%`;
+
+                const baseTransform = `translate(-50%, -50%) rotate(${rotateDeg}deg)`;
+                el.style.setProperty('--base-transform', baseTransform);
+                el.style.transform = baseTransform;
+                el.innerHTML = type.svg;
+
+                const trashObj = {
+                    id: `trash_${idx}`,
+                    type,
+                    el,
+                    leftPct,
+                    topPct,
+                    rotateDeg,
+                    picked: false,
+                    // 第二關洋流漂流參數
+                    driftSpeedX: (Math.random() < 0.5 ? 1 : -1) * (0.03 + Math.random() * 0.045),
+                    driftPhase: Math.random() * Math.PI * 2,
+                    semiSubmerged: type.sizeCategory === 'small' && Math.random() < 0.5
+                };
+
+                el.addEventListener('mouseenter', () => {
+                    if (!trashObj.picked) {
+                        el.style.transform = `translate(-50%, -50%) rotate(${rotateDeg}deg) scale(1.16)`;
+                    }
+                });
+                el.addEventListener('mouseleave', () => {
+                    if (!trashObj.picked) {
+                        el.style.transform = `translate(-50%, -50%) rotate(${rotateDeg}deg) scale(1)`;
+                    }
+                });
+
+                el.addEventListener('pointerdown', (e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    collectTrashItem(trashObj);
+                });
+
+                layer.appendChild(el);
+                gameState.trashItems.push(trashObj);
+            });
+        }
+
+        /* =========================================================================
+           6. 點擊垃圾得分 & 誤點小魚/貝殼扣分邏輯
+           ========================================================================= */
+        function collectTrashItem(item) {
+            if (item.picked) return;
+            item.picked = true;
+
+            SoundFX.pickTrash(item.type.sizeCategory);
+
+            gameState.score += item.type.points;
+            gameState.collected += 1;
+
+            // 播放垃圾飛起淡出動畫 + 金色粒子爆裂特效
+            item.el.classList.remove('trash-hint');
+            item.el.classList.add('trash-picked');
+            spawnSparkParticles(item.leftPct, item.topPct, '#facc15');
+
+            setTimeout(() => {
+                if (item.el && item.el.parentNode) {
+                    item.el.parentNode.removeChild(item.el);
+                }
+            }, 430);
+
+            spawnFloatingPopup(
+                item.leftPct,
+                item.topPct,
+                `${item.type.name} +${item.type.points}`,
+                item.type.sizeCategory === 'large'
+                    ? 'bg-rose-600 border-rose-200'
+                    : item.type.sizeCategory === 'medium'
+                        ? 'bg-amber-600 border-amber-200'
+                        : 'bg-teal-600 border-teal-200'
+            );
+
+            updateHUD();
+
+            if (gameState.collected >= gameState.targetCount) {
+                setTimeout(() => finishLevel(true), 520);
+            }
+        }
+
+        function handleNaturePenalty(natureObj) {
+            if (natureObj.cooldown) return;
+            natureObj.cooldown = true;
+            setTimeout(() => { natureObj.cooldown = false; }, 600);
+
+            SoundFX.penaltyNature();
+
+            // 扣 15 分（最低扣至 0 分）並記錄誤點次數
+            gameState.score = Math.max(0, gameState.score - 15);
+            gameState.mistakes += 1;
+
+            // 自然生物受驚嚇跳動並加速游走/爬開
+            natureObj.el.classList.remove('creature-startled');
+            void natureObj.el.offsetWidth;
+            natureObj.el.classList.add('creature-startled');
+            if (natureObj.speedX > 0) {
+                natureObj.dir *= -1;
+            }
+
+            // 畫面微震動與紅色警示邊框閃爍
+            const body = document.getElementById('app-body');
+            const flash = document.getElementById('penalty-flash');
+            body.classList.remove('shake-alert');
+            void body.offsetWidth;
+            body.classList.add('shake-alert');
+
+            flash.classList.remove('border-rose-500/0');
+            flash.classList.add('border-rose-500/75');
+            setTimeout(() => {
+                flash.classList.remove('border-rose-500/75');
+                flash.classList.add('border-rose-500/0');
+            }, 280);
+
+            spawnFloatingPopup(
+                natureObj.leftPct,
+                natureObj.topPct,
+                `⚠️ 這是${natureObj.type.name}，不是垃圾！ -15`,
+                'bg-rose-700 border-white'
+            );
+
+            updateHUD();
+        }
+
+        function spawnFloatingPopup(leftPct, topPct, text, badgeClasses) {
+            const popupLayer = document.getElementById('popup-layer');
+            const popup = document.createElement('div');
+            popup.className = `score-popup px-3 py-1 rounded-full text-white font-black text-xs sm:text-sm shadow-lg border-2 ${badgeClasses}`;
+            popup.style.left = `${Math.min(86, Math.max(14, leftPct))}%`;
+            popup.style.top = `${topPct}%`;
+            popup.textContent = text;
+
+            popupLayer.appendChild(popup);
+            setTimeout(() => {
+                if (popup.parentNode) popup.parentNode.removeChild(popup);
+            }, 1000);
+        }
+
+        function spawnSparkParticles(leftPct, topPct, color) {
+            const popupLayer = document.getElementById('popup-layer');
+            for (let i = 0; i < 6; i++) {
+                const p = document.createElement('div');
+                const angle = (Math.PI * 2 * i) / 6;
+                const dist = 24 + Math.random() * 18;
+                p.className = 'spark-particle';
+                p.style.backgroundColor = color;
+                p.style.left = `${leftPct}%`;
+                p.style.top = `${topPct}%`;
+                p.style.setProperty('--dx', `${Math.cos(angle) * dist}px`);
+                p.style.setProperty('--dy', `${Math.sin(angle) * dist}px`);
+                popupLayer.appendChild(p);
+                setTimeout(() => {
+                    if (p.parentNode) p.parentNode.removeChild(p);
+                }, 500);
+            }
+        }
+
+        function updateHUD() {
+            const scoreEl = document.getElementById('score-value');
+            const progEl = document.getElementById('progress-value');
+
+            scoreEl.textContent = gameState.score;
+            progEl.textContent = `${gameState.collected} / ${gameState.targetCount}`;
+
+            scoreEl.classList.remove('bump-anim');
+            progEl.classList.remove('bump-anim');
+            void scoreEl.offsetWidth;
+            scoreEl.classList.add('bump-anim');
+            progEl.classList.add('bump-anim');
+        }
+
+        /* =========================================================================
+           7. 尋找提示功能（僅讓真正的垃圾閃爍，幫助玩家分辨混淆貝殼/小魚）
+           ========================================================================= */
+        function highlightRemainingTrash() {
+            SoundFX.playTone(880, 'sine', 0.14, 0, 0.12);
+            gameState.trashItems.forEach(item => {
+                if (!item.picked && item.el) {
+                    item.el.classList.remove('trash-hint');
+                    void item.el.offsetWidth;
+                    item.el.classList.add('trash-hint');
+                }
+            });
+        }
+
+        /* =========================================================================
+           8. 動態生態動畫循環（小魚群與螃蟹持續游動；第二關垃圾隨洋流左右漂流）
+           ========================================================================= */
+        function startEcosystemLoop() {
+            stopEcosystemLoop();
+            let tick = 0;
+
+            function frame() {
+                tick += 0.035;
+
+                // 1. 更新小魚群、海龜與沙灘螃蟹的游動/爬行
+                gameState.natureItems.forEach(n => {
+                    if (n.speedX > 0) {
+                        n.leftPct += n.speedX * n.dir;
+                        if (n.leftPct < 5) {
+                            n.leftPct = 5;
+                            n.dir = 1;
+                        } else if (n.leftPct > 94) {
+                            n.leftPct = 94;
+                            n.dir = -1;
+                        }
+
+                        const bobY = n.type.zone === 'water'
+                            ? Math.sin(tick * 1.4 + n.phase) * 0.65
+                            : Math.sin(tick * 3 + n.phase) * 0.15;
+                        const swayRot = Math.sin(tick * 1.8 + n.phase) * 6;
+                        const scaleX = n.type.zone === 'water' ? n.dir : 1;
+
+                        n.el.style.left = `${n.leftPct}%`;
+                        n.el.style.top = `${n.topPct + bobY}%`;
+                        const baseTransform = `translate(-50%, -50%) scaleX(${scaleX}) rotate(${(n.rotDeg + swayRot).toFixed(1)}deg)`;
+                        n.el.style.setProperty('--base-transform', baseTransform);
+                        n.el.style.transform = baseTransform;
+                    }
+                });
+
+                // 2. 第二關專屬：垃圾隨洋流左右漂流，且部分半透明垃圾隨波浪起伏若隱若現
+                if (gameState.level === 2) {
+                    gameState.trashItems.forEach(t => {
+                        if (t.picked) return;
+                        t.leftPct += t.driftSpeedX;
+                        if (t.leftPct < 4 || t.leftPct > 94) {
+                            t.driftSpeedX *= -1;
+                        }
+                        const waveY = Math.sin(tick * 1.3 + t.driftPhase) * 0.45;
+                        const rot = (t.rotateDeg + Math.sin(tick + t.driftPhase) * 14).toFixed(1);
+
+                        t.el.style.left = `${t.leftPct}%`;
+                        t.el.style.top = `${Math.min(88, Math.max(45, t.topPct + waveY))}%`;
+
+                        // 部分半透明小垃圾隨海浪起伏產生透明度變化，增加挑戰性
+                        if (t.semiSubmerged) {
+                            t.el.style.opacity = (0.55 + Math.sin(tick * 1.6 + t.driftPhase) * 0.35).toFixed(2);
+                        }
+
+                        const baseTransform = `translate(-50%, -50%) rotate(${rot}deg)`;
+                        t.el.style.setProperty('--base-transform', baseTransform);
+                        if (!t.el.matches(':hover')) {
+                            t.el.style.transform = baseTransform;
+                        }
+                    });
+                }
+
+                gameState.animFrameId = requestAnimationFrame(frame);
+            }
+
+            gameState.animFrameId = requestAnimationFrame(frame);
+        }
+
+        function stopEcosystemLoop() {
+            if (gameState.animFrameId) {
+                cancelAnimationFrame(gameState.animFrameId);
+                gameState.animFrameId = null;
+            }
+        }
+
+        function startLevel2Timer() {
+            stopLevel2Timer();
+            gameState.timeLeft = 60;
+            const timerBox = document.getElementById('timer-box');
+            const timerVal = document.getElementById('timer-value');
+            timerBox.classList.remove('hidden');
+            timerBox.classList.add('flex');
+            timerVal.textContent = '60s';
+
+            gameState.timerIntervalId = setInterval(() => {
+                gameState.timeLeft -= 1;
+                timerVal.textContent = `${gameState.timeLeft}s`;
+                if (gameState.timeLeft <= 0) {
+                    stopLevel2Timer();
+                    finishLevel(false);
+                }
+            }, 1000);
+        }
+
+        function stopLevel2Timer() {
+            if (gameState.timerIntervalId) {
+                clearInterval(gameState.timerIntervalId);
+                gameState.timerIntervalId = null;
+            }
+        }
+
+        /* =========================================================================
+           9. 關卡結算與榮譽稱號判定邏輯
+           ========================================================================= */
+        function getEcoRank(score, mistakes) {
+            if (mistakes === 0 && score >= 850) return '👑 SDGs 14 海洋守護神（零誤觸大師）';
+            if (score >= 750) return '🌟 海洋生態守護大使';
+            if (score >= 550) return '🐢 海龜友善行動家';
+            return '🏅 淨灘環保小尖兵';
+        }
+
+        function finishLevel(isSuccess) {
+            stopEcosystemLoop();
+            stopLevel2Timer();
+
+            if (isSuccess) {
+                SoundFX.victory();
+            } else {
+                SoundFX.penaltyNature();
+            }
+
+            const modal = document.getElementById('result-modal');
+            const card = document.getElementById('result-card');
+            const iconEl = document.getElementById('result-icon');
+            const badgeEl = document.getElementById('result-badge');
+            const titleEl = document.getElementById('result-title');
+            const subEl = document.getElementById('result-subtitle');
+            const actionsEl = document.getElementById('result-actions');
+
+            document.getElementById('stat-collected').textContent = `${gameState.collected} / ${gameState.targetCount}`;
+            document.getElementById('stat-score').textContent = `${gameState.score} 分`;
+            document.getElementById('stat-mistakes').textContent = `${gameState.mistakes} 次`;
+            document.getElementById('stat-rank').textContent = getEcoRank(gameState.score, gameState.mistakes);
+
+            if (!isSuccess) {
+                // 第二關時間到未全數清理
+                card.className = 'modal-pop bg-white w-full max-w-lg rounded-3xl shadow-2xl border-4 border-amber-400 overflow-hidden text-center p-6 sm:p-8 space-y-4';
+                iconEl.className = 'w-20 h-20 sm:w-24 sm:h-24 mx-auto rounded-full bg-amber-100 flex items-center justify-center text-4xl sm:text-5xl shadow-inner';
+                iconEl.textContent = '⏰';
+                badgeEl.className = 'inline-block px-3.5 py-1 rounded-full text-xs font-extrabold bg-amber-100 text-amber-800';
+                badgeEl.textContent = '洋流急流挑戰時間到';
+                titleEl.textContent = '差一點就清理完畢了！';
+                subEl.textContent = '海浪流速好快！善用左下角「🔍 垃圾提示」可以更快鎖定半透明塑膠袋喔！';
+
+                actionsEl.innerHTML = `
+                    <button type="button" onclick="startLevel2()"
+                            class="w-full sm:w-auto px-7 py-3.5 rounded-2xl bg-gradient-to-r from-teal-500 to-sky-600 hover:from-teal-600 hover:to-sky-700 active:scale-95 text-white font-black text-base shadow-lg transition-all cursor-pointer">
+                        🔄 重新挑戰第二關
+                    </button>
+                    <button type="button" onclick="startLevel1()"
+                            class="w-full sm:w-auto px-5 py-3.5 rounded-2xl bg-slate-100 hover:bg-slate-200 active:scale-95 text-slate-700 font-bold text-sm sm:text-base transition-all cursor-pointer">
+                        回到第一關
+                    </button>
+                `;
+            } else if (gameState.level === 1) {
+                // 第一關成功通關
+                card.className = 'modal-pop bg-white w-full max-w-lg rounded-3xl shadow-2xl border-4 border-teal-400 overflow-hidden text-center p-6 sm:p-8 space-y-4';
+                iconEl.className = 'w-20 h-20 sm:w-24 sm:h-24 mx-auto rounded-full bg-teal-100 flex items-center justify-center text-4xl sm:text-5xl shadow-inner';
+                iconEl.textContent = '🎉';
+                badgeEl.className = 'inline-block px-3.5 py-1 rounded-full text-xs font-extrabold bg-teal-100 text-teal-800';
+                badgeEl.textContent = '第一關：潮間帶淨灘達成';
+                titleEl.textContent = '任務成功！';
+                subEl.textContent = '你成功從小魚群、螃蟹與貝殼之間清除了全部 50 個垃圾，守護了潔淨海灘！';
+
+                actionsEl.innerHTML = `
+                    <button type="button" onclick="startLevel2()"
+                            class="w-full sm:w-auto px-7 py-3.5 rounded-2xl bg-gradient-to-r from-sky-500 to-indigo-600 hover:from-sky-600 hover:to-indigo-700 active:scale-95 text-white font-black text-base sm:text-lg shadow-lg transition-all cursor-pointer flex items-center justify-center gap-2">
+                        <span>前往下一關（洋流急流挑戰）</span>
+                        <span>🐠</span>
+                    </button>
+                    <button type="button" onclick="startLevel1()"
+                            class="w-full sm:w-auto px-5 py-3.5 rounded-2xl bg-slate-100 hover:bg-slate-200 active:scale-95 text-slate-700 font-bold text-sm sm:text-base transition-all cursor-pointer">
+                        重新挑戰
+                    </button>
+                `;
+            } else {
+                // 第二關全破，頒發「SDGs 14 海洋守護神」榮譽獎章
+                card.className = 'modal-pop bg-white w-full max-w-lg rounded-3xl shadow-2xl border-4 border-amber-400 overflow-hidden text-center p-6 sm:p-8 space-y-4';
+                iconEl.className = 'w-20 h-20 sm:w-24 sm:h-24 mx-auto rounded-full bg-amber-100 flex items-center justify-center text-4xl sm:text-5xl shadow-inner';
+                iconEl.textContent = '🏆';
+                badgeEl.className = 'inline-block px-3.5 py-1 rounded-full text-xs font-extrabold bg-amber-100 text-amber-800';
+                badgeEl.textContent = '🏅 SDGs 14 海洋守護神榮譽獎章';
+                titleEl.textContent = '任務成功！全關卡制霸！';
+                subEl.textContent = '你在急流海浪中精準清除了所有漂流垃圾並守護了小魚群，獲得最高榮譽！';
+
+                actionsEl.innerHTML = `
+                    <button type="button" onclick="startLevel1()"
+                            class="w-full sm:w-auto px-8 py-3.5 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-600 hover:to-teal-700 active:scale-95 text-white font-black text-base sm:text-lg shadow-lg transition-all cursor-pointer flex items-center justify-center gap-2">
+                        <span>🔁</span>
+                        <span>從第一關再玩一次</span>
+                    </button>
+                `;
+            }
+
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function hideResultModal() {
+            const modal = document.getElementById('result-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        /* =========================================================================
+           10. 關卡啟動與重置控制函式
+           ========================================================================= */
+        function startLevel1() {
+            stopEcosystemLoop();
+            stopLevel2Timer();
+            hideResultModal();
+
+            gameState.level = 1;
+            gameState.targetCount = 50;
+            gameState.score = 0;
+            gameState.collected = 0;
+            gameState.mistakes = 0;
+
+            document.getElementById('timer-box').classList.add('hidden');
+            document.getElementById('timer-box').classList.remove('flex');
+            document.getElementById('level-badge').textContent = '第一關：潮間帶淨灘挑戰';
+            document.getElementById('level-badge').className = 'hidden md:inline-block px-2.5 py-0.5 rounded-full text-xs font-extrabold bg-sky-100 text-sky-800 border border-sky-300 shrink-0';
+            document.getElementById('header-subtitle').textContent = '從小魚、螃蟹與貝殼之間找出 50 個垃圾！注意：誤點海洋生物會扣 15 分喔！';
+
+            // 恢復正常浪花速度
+            document.getElementById('ocean-wave-group').className = 'ocean-wave';
+            document.getElementById('foam-line-1').className = 'shore-foam';
+            document.getElementById('foam-line-2').className = 'shore-foam';
+
+            updateHUD();
+            spawnBoardEntities();
+            startEcosystemLoop();
+        }
+
+        function startLevel2() {
+            stopEcosystemLoop();
+            stopLevel2Timer();
+            hideResultModal();
+
+            gameState.level = 2;
+            gameState.targetCount = 40;
+            // 保留第一關累積積分繼續挑戰第二關
+            gameState.collected = 0;
+
+            document.getElementById('level-badge').textContent = '第二關：洋流急流・守護小魚大作戰';
+            document.getElementById('level-badge').className = 'hidden md:inline-block px-2.5 py-0.5 rounded-full text-xs font-extrabold bg-indigo-100 text-indigo-800 border border-indigo-300 shrink-0';
+            document.getElementById('header-subtitle').textContent = '限時 60 秒！海浪加速，清理 40 個隨波漂流的垃圾並避免誤觸小魚群！';
+
+            // 海浪流速加快
+            document.getElementById('ocean-wave-group').className = 'ocean-wave-fast';
+            document.getElementById('foam-line-1').className = 'shore-foam-fast';
+            document.getElementById('foam-line-2').className = 'shore-foam-fast';
+
+            updateHUD();
+            spawnBoardEntities();
+            startEcosystemLoop();
+            startLevel2Timer();
+        }
+
+        function resetCurrentLevel() {
+            if (gameState.level === 1) {
+                startLevel1();
+            } else {
+                startLevel2();
+            }
+        }
+
+        // 頁面載入後自動啟動第一關
+        window.addEventListener('DOMContentLoaded', () => {
+            startLevel1();
+        });
+    </script>
+</body>
+</html>
